@@ -260,6 +260,7 @@ It uses `firstOrCreate`, so it's **idempotent** (running it multiple times won't
 php artisan db:seed                        # all seeders
 php artisan db:seed --class=UserSeeder     # only this one
 php artisan migrate:fresh --seed           # recreate + seed (recommended in dev)
+```
 
 ---
 ## Known Limitations and Roadmap
