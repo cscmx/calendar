@@ -14,11 +14,13 @@ A personal calendar web application built with **Laravel** and **Laravel Breeze*
 4. [Requirements](#requirements)
 5. [Installation](#installation)
 6. [First Steps After Installing](#first-steps-after-installing)
-7. [Available Views](#available-views)
-8. [Data Model](#data-model)
-9. [Development Workflow](#development-workflow)
-10. [Known Limitations and Roadmap](#known-limitations-and-roadmap)
-11. [Author](#author)
+7. [Updating an Existing Copy](#updating-an-existing-copy)
+8. [Troubleshooting](#troubleshooting)
+9. [Available Views](#available-views)
+10. [Data Model](#data-model)
+11. [Development Workflow](#development-workflow)
+12. [Known Limitations and Roadmap](#known-limitations-and-roadmap)
+13. [Author](#author)
 
 ---
 
@@ -56,13 +58,13 @@ The home page after logging in is a **dashboard** with a bird's-eye view of toda
 | Database | MySQL |
 | Frontend | Blade templates, Tailwind CSS |
 | Build tool | Vite |
-| Icons | Heroicons (Blade components) |
+| Icons | Heroicons (Blade components, via `blade-ui-kit/blade-heroicons`) |
 
 ---
 
 ## Requirements
 
-Make sure you have the following installed before starting:
+Make sure you have the following installed **before** starting:
 
 | Tool | Notes |
 |---|---|
@@ -71,6 +73,37 @@ Make sure you have the following installed before starting:
 | **Node.js and npm** | To install and build the frontend assets (npm comes with Node.js). Developed with Node.js v26.4.0 |
 | **MySQL** | A running MySQL server (MySQL Workbench is handy for checking the data) |
 | **Git** | To clone the repository |
+
+To check that everything is installed and available from the terminal, run:
+
+```bash
+php -v
+composer -V
+node -v
+npm -v
+mysql --version
+git --version
+```
+
+Each command should print a version number. If one of them says the command is not found or not recognised, that tool is either not installed or not added to your system `PATH` (see the Windows notes below).
+
+PHP also needs these extensions enabled: `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql` and `zip` (plus the ones PHP enables by default). On macOS and Linux they usually come ready to use.
+
+### Notes for Windows users
+
+The installation instructions below are written with macOS and Linux in mind. **On Windows several commands and steps are different**, so read this section first:
+
+- **Installing the tools:** the easiest way is an all-in-one package such as [Laragon](https://laragon.org/) or [XAMPP](https://www.apachefriends.org/), which bundle PHP and MySQL. You can also install each tool separately: PHP from [windows.php.net](https://windows.php.net/download), Composer from [getcomposer.org](https://getcomposer.org/download/), Node.js from [nodejs.org](https://nodejs.org/) and MySQL with the official MySQL Installer.
+- **PATH:** after installing PHP, add its folder to the system `PATH`, otherwise `php` will not be recognised. **Close and reopen your terminal** after changing the `PATH` or any other setting.
+- **PHP extensions:** if you installed PHP manually, copy `php.ini-development` to `php.ini` in the PHP folder, open it and remove the `;` at the start of these lines: `extension_dir = "ext"` and the extensions `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql` and `zip`.
+- **Composer:** if the `composer` command is not recognised, download `composer.phar` into the project folder and replace `composer` with `php composer.phar` in every command. For example, `composer install` becomes:
+
+  ```bash
+  php composer.phar install
+  ```
+
+- **Terminal:** the commands in this README work in Git Bash and PowerShell. The only one that changes is copying the `.env` file (see step 3).
+- **MySQL:** make sure the MySQL service is running before running the migrations.
 
 ---
 
@@ -89,13 +122,23 @@ cd calendar
 composer install
 ```
 
+On Windows without a global Composer, use `php composer.phar install`.
+
+> Use `composer install` (not `composer update`) so you get exactly the versions locked in `composer.lock`. This also installs the Heroicons package used for the icons.
+
 ### 3. Create the environment file
+
+macOS / Linux / Git Bash:
 
 ```bash
 cp .env.example .env
 ```
 
-On Windows (Command Prompt) use `copy .env.example .env`.
+Windows (Command Prompt or PowerShell):
+
+```bash
+copy .env.example .env
+```
 
 ### 4. Generate the application key
 
@@ -110,6 +153,8 @@ Create an empty MySQL database. The examples below use the name `calendar`, but 
 ```sql
 CREATE DATABASE calendar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
+
+You can run this in MySQL Workbench or from the terminal with `mysql -u your_mysql_user -p`.
 
 ### 6. Configure the `.env` file
 
@@ -136,17 +181,19 @@ This creates all the tables (users, members, labels, appointments, the appointme
 npm install
 ```
 
-For development, keep this running in a separate terminal so style changes apply immediately:
+Then you need to do **one** of these two things. Without it the application shows a Vite error or no styles at all:
 
-```bash
-npm run dev
-```
+- For development, keep this running in a separate terminal so style changes apply immediately:
 
-Or, for a one-off production build:
+  ```bash
+  npm run dev
+  ```
 
-```bash
-npm run build
-```
+- Or, for a one-off production build:
+
+  ```bash
+  npm run build
+  ```
 
 ### 9. Start the application
 
@@ -169,6 +216,44 @@ An appointment needs a label and at least one member, so create the data in this
 3. Create at least one **label** (for example, "Medical").
 4. Create your first **appointment**, choosing a label and one or more members.
 5. Go back to the **dashboard** to see it listed.
+
+---
+
+## Updating an Existing Copy
+
+If you already have the project cloned and new commits have been pushed, you do **not** need to clone it again. From the project folder run:
+
+```bash
+git pull
+composer install
+npm install
+npm run build
+php artisan migrate
+php artisan view:clear
+```
+
+- `git pull` downloads the new commits.
+- `composer install` and `npm install` install any new dependencies. On Windows without a global Composer, use `php composer.phar install`.
+- `npm run build` rebuilds the styles (not needed if `npm run dev` is running).
+- `php artisan migrate` applies any new migrations.
+- `php artisan view:clear` removes previously compiled views, in case any of them cached an error.
+
+---
+
+## Troubleshooting
+
+| Problem or error message | Cause and solution |
+|---|---|
+| `Unable to locate a class or view for component [heroicon-o-...]` | The PHP dependencies are not fully installed. Run `composer install` (or `php composer.phar install`), then `php artisan view:clear`. |
+| `Vite manifest not found` or `Unable to locate file in Vite manifest` | The frontend assets are not built. Run `npm install` and then `npm run build`, or keep `npm run dev` running. |
+| The page loads without styles | Same as above: run `npm run dev` or `npm run build`. |
+| `No application encryption key has been specified` | Run `php artisan key:generate`. |
+| `could not find driver` | The `pdo_mysql` extension is not enabled in `php.ini` (see the Windows notes). Restart your terminal afterwards. |
+| `SQLSTATE[HY000] [2002] Connection refused` | MySQL is not running, or `DB_HOST` / `DB_PORT` in `.env` are wrong. Start the MySQL service. |
+| `SQLSTATE[HY000] [1045] Access denied` | `DB_USERNAME` or `DB_PASSWORD` in `.env` are wrong. |
+| `SQLSTATE[HY000] [1049] Unknown database` | The database does not exist yet. Create it (step 5) and check `DB_DATABASE` in `.env`. |
+| `php`, `composer` or `npm` "is not recognized" | The tool is not installed or not in the system `PATH`. Reopen the terminal after installing, or use `php composer.phar` for Composer. |
+| Changes in `.env` are ignored | Run `php artisan config:clear`. |
 
 ---
 
